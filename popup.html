@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lucky — Four-Leaf Video Accelerator</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="canvas">
+    <!-- Ambient Botanical Aurora -->
+    <div class="aurora aurora-1"></div>
+    <div class="aurora aurora-2"></div>
+
+    <!-- Art-Nouveau Corner Filigree -->
+    <svg class="filigree filigree-tl" viewBox="0 0 60 60" fill="none">
+      <path d="M2 58 V18 C2 9 9 2 18 2 H58" stroke="url(#goldGrad)" stroke-width="1.2" opacity="0.55"/>
+      <circle cx="14" cy="14" r="2.2" fill="#fde047" opacity="0.65"/>
+      <defs>
+        <linearGradient id="goldGrad" x1="0" y1="0" x2="60" y2="60">
+          <stop offset="0%" stop-color="#fde68a"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <svg class="filigree filigree-br" viewBox="0 0 60 60" fill="none">
+      <path d="M58 2 V42 C58 51 51 58 42 58 H2" stroke="url(#goldGrad)" stroke-width="1.2" opacity="0.55"/>
+      <circle cx="46" cy="46" r="2.2" fill="#fde047" opacity="0.65"/>
+    </svg>
+
+    <!-- LOCK VIEW (Passcode: godseye) -->
+    <section id="lockView" class="view hidden">
+      <div class="lock-emblem">
+        <div class="clover-halo"></div>
+        <svg class="clover-svg" viewBox="0 0 120 120" fill="none">
+          <g transform="translate(60,56)">
+            <path d="M0 0 C-18 -24, -42 -12, -32 0 C-42 12, -18 24, 0 0Z" transform="rotate(45)" fill="url(#leafA)" stroke="#fde68a" stroke-width="1.8"/>
+            <path d="M0 0 C-18 -24, -42 -12, -32 0 C-42 12, -18 24, 0 0Z" transform="rotate(135)" fill="url(#leafB)" stroke="#fde68a" stroke-width="1.8"/>
+            <path d="M0 0 C-18 -24, -42 -12, -32 0 C-42 12, -18 24, 0 0Z" transform="rotate(225)" fill="url(#leafA)" stroke="#fde68a" stroke-width="1.8"/>
+            <path d="M0 0 C-18 -24, -42 -12, -32 0 C-42 12, -18 24, 0 0Z" transform="rotate(315)" fill="url(#leafB)" stroke="#fde68a" stroke-width="1.8"/>
+            <path d="M0 2 Q4 28 14 44" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="0" cy="0" r="5" fill="#fde047"/>
+          </g>
+          <defs>
+            <linearGradient id="leafA" x1="-36" y1="-20" x2="0" y2="20">
+              <stop offset="0%" stop-color="#6ee7b7"/>
+              <stop offset="100%" stop-color="#059669"/>
+            </linearGradient>
+            <linearGradient id="leafB" x1="-36" y1="-20" x2="0" y2="20">
+              <stop offset="0%" stop-color="#34d399"/>
+              <stop offset="100%" stop-color="#047857"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <h1 class="title">LUCKY</h1>
+      <p class="subtitle">Four-Leaf Video Sanctuary</p>
+
+      <form id="unlockForm" class="unlock-form" autocomplete="off">
+        <div class="input-wrap" id="passWrap">
+          <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <input id="passInput" type="password" placeholder="Enter key to awaken..." autofocus />
+        </div>
+        <button type="submit" class="btn-gold">Awaken Lucky</button>
+        <p id="lockError" class="lock-error"></p>
+      </form>
+    </section>
+
+    <!-- MAIN STUDIO VIEW -->
+    <section id="mainView" class="view hidden">
+      <header class="topbar">
+        <div class="brand-group">
+          <img src="icons/icon32.png" alt="Lucky Clover" class="brand-icon" />
+          <div>
+            <div class="brand-name">LUCKY</div>
+            <div class="brand-tag" id="statusTag">Scanning frames...</div>
+          </div>
+        </div>
+        <button id="lockBtn" class="icon-btn" title="Lock Lucky">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </button>
+      </header>
+
+      <!-- Hero 2-Second Rush Card -->
+      <div class="hero-card">
+        <button id="rushAllBtn" class="rush-btn">
+          <span class="rush-clover">🍀</span>
+          <span class="rush-text">
+            <strong>2-Second Clover Rush</strong>
+            <small>Complete all videos on page in 2.0s</small>
+          </span>
+          <span class="rush-arrow">→</span>
+        </button>
+
+        <div class="auto-row">
+          <div class="auto-copy">
+            <span class="auto-title">2s Auto-Watch Mode</span>
+            <span class="auto-sub">Just watch 2s to complete any video</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="autoWatchToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Speed Dial -->
+      <div class="section">
+        <div class="section-head">
+          <span>Playback Pace</span>
+          <span class="pill-badge" id="speedReadout">1×</span>
+        </div>
+        <div class="speed-grid" id="speedGrid">
+          <button class="speed-pill" data-speed="1">1×</button>
+          <button class="speed-pill" data-speed="2">2×</button>
+          <button class="speed-pill" data-speed="4">4×</button>
+          <button class="speed-pill" data-speed="8">8×</button>
+          <button class="speed-pill" data-speed="16">16×</button>
+        </div>
+      </div>
+
+      <!-- Artistic Stealth Shields -->
+      <div class="section">
+        <div class="section-head">
+          <span>Clover Shields</span>
+          <span class="gold-hint">Active Protections</span>
+        </div>
+        <div class="shields-grid">
+          <button class="shield-chip" id="shieldFocus" data-key="focusLock">
+            <span class="chip-dot"></span>
+            <span class="chip-label">Focus Lock</span>
+          </button>
+          <button class="shield-chip" id="shieldSeek" data-key="seekUnlock">
+            <span class="chip-dot"></span>
+            <span class="chip-label">Seek Unlock</span>
+          </button>
+          <button class="shield-chip" id="shieldWarp" data-key="timeWarp">
+            <span class="chip-dot"></span>
+            <span class="chip-label">Time Warp</span>
+          </button>
+          <button class="shield-chip" id="shieldHud" data-key="showHud">
+            <span class="chip-dot"></span>
+            <span class="chip-label">Clover HUD</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Video Radar -->
+      <div class="section radar-section">
+        <div class="section-head">
+          <span>Video Radar</span>
+          <button id="refreshBtn" class="mini-refresh" title="Rescan frames">↻ Rescan</button>
+        </div>
+        <div id="videoList" class="video-list">
+          <div class="empty-radar">Searching page &amp; iframes...</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
