@@ -7,39 +7,30 @@
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <div class="canvas">
-    <!-- Ambient Botanical Aurora -->
-    <div class="aurora aurora-1"></div>
-    <div class="aurora aurora-2"></div>
-
-    <!-- Art-Nouveau Corner Filigree -->
-    <svg class="filigree filigree-tl" viewBox="0 0 60 60" fill="none">
-      <path d="M2 58 V18 C2 9 9 2 18 2 H58" stroke="url(#goldGrad)" stroke-width="1.2" opacity="0.55"/>
-      <circle cx="14" cy="14" r="2.2" fill="#fde047" opacity="0.65"/>
-      <defs>
-        <linearGradient id="goldGrad" x1="0" y1="0" x2="60" y2="60">
-          <stop offset="0%" stop-color="#fde68a"/>
-          <stop offset="100%" stop-color="#b45309"/>
-        </linearGradient>
-      </defs>
-    </svg>
-    <svg class="filigree filigree-br" viewBox="0 0 60 60" fill="none">
-      <path d="M58 2 V42 C58 51 51 58 42 58 H2" stroke="url(#goldGrad)" stroke-width="1.2" opacity="0.55"/>
-      <circle cx="46" cy="46" r="2.2" fill="#fde047" opacity="0.65"/>
-    </svg>
-
+  <div class="canvas" id="appCanvas">
     <!-- LOCK VIEW (Passcode: godseye) -->
     <section id="lockView" class="view hidden">
+      <svg class="filigree filigree-tl" viewBox="0 0 60 60" fill="none">
+        <path d="M2 52 V18 C2 9 9 2 18 2 H52" stroke="#d4a843" stroke-width="1.2" opacity="0.5"/>
+        <path d="M8 36 V18 C8 12.5 12.5 8 18 8 H36" stroke="#34d399" stroke-width="0.9" opacity="0.35"/>
+        <circle cx="14" cy="14" r="2" fill="#f5d061" opacity="0.72"/>
+      </svg>
+      <svg class="filigree filigree-br" viewBox="0 0 60 60" fill="none">
+        <path d="M58 8 V42 C58 51 51 58 42 58 H8" stroke="#d4a843" stroke-width="1.2" opacity="0.5"/>
+        <path d="M52 24 V42 C52 47.5 47.5 52 42 52 H24" stroke="#34d399" stroke-width="0.9" opacity="0.35"/>
+        <circle cx="46" cy="46" r="2" fill="#f5d061" opacity="0.72"/>
+      </svg>
+
       <div class="lock-emblem">
         <div class="clover-halo"></div>
         <svg class="clover-svg" viewBox="0 0 120 120" fill="none">
-          <g transform="translate(60,56)">
-            <path d="M0 0 C-18 -24, -42 -12, -32 0 C-42 12, -18 24, 0 0Z" transform="rotate(45)" fill="url(#leafA)" stroke="#fde68a" stroke-width="1.8"/>
-            <path d="M0 0 C-18 -24, -42 -12, -32 0 C-42 12, -18 24, 0 0Z" transform="rotate(135)" fill="url(#leafB)" stroke="#fde68a" stroke-width="1.8"/>
-            <path d="M0 0 C-18 -24, -42 -12, -32 0 C-42 12, -18 24, 0 0Z" transform="rotate(225)" fill="url(#leafA)" stroke="#fde68a" stroke-width="1.8"/>
-            <path d="M0 0 C-18 -24, -42 -12, -32 0 C-42 12, -18 24, 0 0Z" transform="rotate(315)" fill="url(#leafB)" stroke="#fde68a" stroke-width="1.8"/>
-            <path d="M0 2 Q4 28 14 44" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>
-            <circle cx="0" cy="0" r="5" fill="#fde047"/>
+          <g transform="translate(60,55)">
+            <path d="M0 0 C-17 -24, -40 -12, -31 0 C-40 12, -17 24, 0 0Z" transform="rotate(45)" fill="url(#leafA)" stroke="#fde68a" stroke-width="1.6"/>
+            <path d="M0 0 C-17 -24, -40 -12, -31 0 C-40 12, -17 24, 0 0Z" transform="rotate(135)" fill="url(#leafB)" stroke="#fde68a" stroke-width="1.6"/>
+            <path d="M0 0 C-17 -24, -40 -12, -31 0 C-40 12, -17 24, 0 0Z" transform="rotate(225)" fill="url(#leafA)" stroke="#fde68a" stroke-width="1.6"/>
+            <path d="M0 0 C-17 -24, -40 -12, -31 0 C-40 12, -17 24, 0 0Z" transform="rotate(315)" fill="url(#leafB)" stroke="#fde68a" stroke-width="1.6"/>
+            <path d="M0 2 Q4 26 14 40" stroke="#34d399" stroke-width="3.6" stroke-linecap="round"/>
+            <circle cx="0" cy="0" r="4.8" fill="#fde047"/>
           </g>
           <defs>
             <linearGradient id="leafA" x1="-36" y1="-20" x2="0" y2="20">
@@ -55,7 +46,7 @@
       </div>
 
       <h1 class="title">LUCKY</h1>
-      <p class="subtitle">Four-Leaf Video Sanctuary</p>
+      <p class="subtitle">FOUR-LEAF VIDEO SANCTUARY</p>
 
       <form id="unlockForm" class="unlock-form" autocomplete="off">
         <div class="input-wrap" id="passWrap">
@@ -65,7 +56,7 @@
           </svg>
           <input id="passInput" type="password" placeholder="Enter key to awaken..." autofocus />
         </div>
-        <button type="submit" class="btn-gold">Awaken Lucky</button>
+        <button type="submit" class="btn-gold">AWAKEN LUCKY</button>
         <p id="lockError" class="lock-error"></p>
       </form>
     </section>
@@ -74,15 +65,23 @@
     <section id="mainView" class="view hidden">
       <header class="topbar">
         <div class="brand-group">
-          <img src="icons/icon32.png" alt="Lucky Clover" class="brand-icon" />
-          <div>
+          <div class="brand-icon-wrap">
+            <img src="icons/icon48.png" alt="Lucky Clover" class="brand-icon" />
+          </div>
+          <div class="brand-copy">
             <div class="brand-name">LUCKY</div>
-            <div class="brand-tag" id="statusTag">Scanning frames...</div>
+            <div class="brand-status">
+              <svg class="shield-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+              <span id="statusTag">Scanning frames...</span>
+            </div>
           </div>
         </div>
         <button id="lockBtn" class="icon-btn" title="Lock Lucky">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="11" width="18" height="11" rx="2"/>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="3" y="11" width="18" height="11" rx="2.2"/>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
         </button>
@@ -91,12 +90,26 @@
       <!-- Hero 2-Second Rush Card -->
       <div class="hero-card">
         <button id="rushAllBtn" class="rush-btn">
-          <span class="rush-clover">🍀</span>
+          <span class="rush-badge">
+            <svg class="rush-clover-svg" viewBox="0 0 64 64" fill="none">
+              <g transform="translate(32,30)">
+                <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(45)" fill="#a7f3d0" stroke="#fde68a" stroke-width="1.2"/>
+                <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(135)" fill="#6ee7b7" stroke="#fde68a" stroke-width="1.2"/>
+                <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(225)" fill="#a7f3d0" stroke="#fde68a" stroke-width="1.2"/>
+                <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(315)" fill="#6ee7b7" stroke="#fde68a" stroke-width="1.2"/>
+                <path d="M0 1 Q2 14 7 21" stroke="#6ee7b7" stroke-width="2.4" stroke-linecap="round"/>
+                <circle cx="0" cy="0" r="2.8" fill="#fde047"/>
+              </g>
+            </svg>
+          </span>
           <span class="rush-text">
             <strong>2-Second Clover Rush</strong>
             <small>Complete all videos on page in 2.0s</small>
           </span>
-          <span class="rush-arrow">→</span>
+          <svg class="rush-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14"/>
+            <path d="m12 5 7 7-7 7"/>
+          </svg>
         </button>
 
         <div class="auto-row">
@@ -114,7 +127,7 @@
       <!-- Speed Dial -->
       <div class="section">
         <div class="section-head">
-          <span>Playback Pace</span>
+          <span>PLAYBACK PACE</span>
           <span class="pill-badge" id="speedReadout">1×</span>
         </div>
         <div class="speed-grid" id="speedGrid">
@@ -126,11 +139,11 @@
         </div>
       </div>
 
-      <!-- Artistic Stealth Shields -->
+      <!-- Clover Shields -->
       <div class="section">
         <div class="section-head">
-          <span>Clover Shields</span>
-          <span class="gold-hint">Active Protections</span>
+          <span>CLOVER SHIELDS</span>
+          <span class="gold-hint">ACTIVE PROTECTIONS</span>
         </div>
         <div class="shields-grid">
           <button class="shield-chip" id="shieldFocus" data-key="focusLock">
@@ -155,11 +168,18 @@
       <!-- Live Video Radar -->
       <div class="section radar-section">
         <div class="section-head">
-          <span>Video Radar</span>
+          <span>VIDEO RADAR</span>
           <button id="refreshBtn" class="mini-refresh" title="Rescan frames">↻ Rescan</button>
         </div>
         <div id="videoList" class="video-list">
-          <div class="empty-radar">Searching page &amp; iframes...</div>
+          <div class="empty-radar">
+            <svg class="radar-info-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 8v4"/>
+              <circle cx="12" cy="16" r="0.6" fill="currentColor"/>
+            </svg>
+            <span>Searching page &amp; iframes...</span>
+          </div>
         </div>
       </div>
     </section>

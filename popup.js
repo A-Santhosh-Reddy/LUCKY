@@ -97,16 +97,30 @@ function renderControls() {
   el.shieldHud.classList.toggle('active', Boolean(currentConfig.showHud));
 }
 
+function renderEmptyRadar(text) {
+  el.videoList.innerHTML = `
+    <div class="empty-radar">
+      <svg class="radar-info-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 8v4"/>
+        <circle cx="12" cy="16" r="0.6" fill="currentColor"/>
+      </svg>
+      <span></span>
+    </div>
+  `;
+  el.videoList.querySelector('span').textContent = text;
+}
+
 function renderVideos(videos, errorMsg = null) {
   if (errorMsg) {
     el.statusTag.textContent = 'Protected tab';
-    el.videoList.innerHTML = `<div class="empty-radar">${errorMsg}</div>`;
+    renderEmptyRadar(errorMsg);
     return;
   }
 
   if (!videos || videos.length === 0) {
     el.statusTag.textContent = currentConfig.autoWatch2s ? '2s Auto-Watch Armed' : 'No videos detected';
-    el.videoList.innerHTML = `<div class="empty-radar">No active videos found on this page yet.</div>`;
+    renderEmptyRadar('No active videos found on this page yet.');
     return;
   }
 
@@ -132,7 +146,7 @@ function renderVideos(videos, errorMsg = null) {
         <div class="video-sub">${formatTime(v.currentTime)} / ${v.duration > 0 ? formatTime(v.duration) : 'Stream'} · ${v.ended ? 'Completed' : (v.rushing ? 'Rushing...' : `${pct}%`)}</div>
         <div class="video-bar"><span style="width:${pct}%"></span></div>
       </div>
-      <button class="btn-mini-rush">${v.ended ? '↻ 2s' : '🍀 2s'}</button>
+      <button class="btn-mini-rush">${v.ended ? '↻ 2s' : '2s Rush'}</button>
     `;
 
     item.querySelector('.btn-mini-rush').addEventListener('click', async () => {
