@@ -496,28 +496,31 @@
           display: flex;
           align-items: center;
           gap: 10px;
-          padding: 10px 12px;
-          border-radius: 10px;
-          background: rgba(19, 24, 21, 0.94);
-          border: 1px solid rgba(236, 241, 238, 0.12);
-          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-          backdrop-filter: blur(12px);
-          color: #ecf1ee;
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+          padding: 10px 14px;
+          border-radius: 18px;
+          background: #fcfaf4;
+          border: 2px solid rgba(255, 255, 255, 0.92);
+          box-shadow:
+            0 14px 28px -6px rgba(33, 82, 70, 0.24),
+            0 4px 10px -2px rgba(33, 82, 70, 0.1),
+            inset 0 3px 5px rgba(255, 255, 255, 0.96),
+            inset 0 -4px 7px rgba(178, 168, 148, 0.24);
+          color: #1a251f;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
           font-size: 12px;
-          font-weight: 500;
+          font-weight: 600;
           letter-spacing: -0.005em;
           opacity: 0;
           transform: translateY(8px);
-          transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+          transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
         .pill.visible {
           opacity: 1;
           transform: translateY(0);
         }
         .clover {
-          width: 18px;
-          height: 18px;
+          width: 20px;
+          height: 20px;
           flex-shrink: 0;
         }
         .meta {
@@ -532,36 +535,37 @@
           align-items: center;
           gap: 12px;
         }
-        .brand { color: #ecf1ee; font-size: 12px; font-weight: 500; }
+        .brand { color: #1a251f; font-size: 12px; font-weight: 700; }
         .pct {
-          color: #9ba8a0;
+          color: #215246;
           font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, monospace;
           font-size: 11px;
+          font-weight: 700;
           font-variant-numeric: tabular-nums;
         }
-        .pct.done { color: #34d399; }
+        .pct.done { color: #b45309; }
         .bar {
           width: 100%;
-          height: 3px;
-          border-radius: 2px;
-          background: rgba(236, 241, 238, 0.1);
+          height: 5px;
+          border-radius: 3px;
+          background: #dbe7df;
           overflow: hidden;
         }
         .fill {
           height: 100%;
           width: 0%;
-          border-radius: 2px;
-          background: #34d399;
+          border-radius: 3px;
+          background: #f5a638;
           transition: width 0.16s cubic-bezier(0.22, 1, 0.36, 1);
         }
       </style>
       <div class="pill" id="pill">
         <svg class="clover" id="clover" viewBox="0 0 64 64" fill="none">
-          <path d="M32 32 C22 14, 10 22, 16 32 C10 42, 22 50, 32 32Z" fill="#34d399"/>
-          <path d="M32 32 C14 22, 22 10, 32 16 C42 10, 50 22, 32 32Z" fill="#10b981"/>
-          <path d="M32 32 C42 14, 54 22, 48 32 C54 42, 42 50, 32 32Z" fill="#34d399"/>
-          <path d="M32 32 C14 42, 22 54, 32 48 C42 54, 50 42, 32 32Z" fill="#059669"/>
-          <circle cx="32" cy="32" r="3.5" fill="#ecf1ee"/>
+          <path d="M32 32 C22 14, 10 22, 16 32 C10 42, 22 50, 32 32Z" fill="#2db57d"/>
+          <path d="M32 32 C14 22, 22 10, 32 16 C42 10, 50 22, 32 32Z" fill="#215246"/>
+          <path d="M32 32 C42 14, 54 22, 48 32 C54 42, 42 50, 32 32Z" fill="#2db57d"/>
+          <path d="M32 32 C14 42, 22 54, 32 48 C42 54, 50 42, 32 32Z" fill="#215246"/>
+          <circle cx="32" cy="32" r="4" fill="#f5a638"/>
         </svg>
         <div class="meta">
           <div class="row">
