@@ -6,14 +6,14 @@ Lucky accelerates playback, prevents anti-seek/blur pauses, and completes suppor
 
 ## Direct Download
 
-**[Download Lucky.zip](https://github.com/A-Santhosh-Reddy/LUCKY/raw/main/Lucky.zip)** — click to download the latest packaged extension archive directly (`Lucky.zip`, ZIP password: **`godseye`**).
+**[Download Lucky.zip](https://github.com/A-Santhosh-Reddy/LUCKY/raw/main/Lucky.zip)** — click to download the latest packaged extension archive directly (standard unencrypted `.zip`; extension unlock passcode: **`godseye`**).
 
 > If this repository is set to **Private**, only signed-in repository collaborators can use the direct link above. Make the repository **Public** on GitHub if you want anyone to download `Lucky.zip` directly.
 
 ## Installation (Windows & macOS)
 
 1. Download **[Lucky.zip](https://github.com/A-Santhosh-Reddy/LUCKY/raw/main/Lucky.zip)** (or clone this repo).
-2. Extract the archive using password **`godseye`** (on macOS/Linux: `unzip -P godseye Lucky.zip`; on Windows: 7-Zip, WinRAR, or Windows Explorer if supported).
+2. Extract `Lucky.zip` anywhere (double-click in macOS Finder / Windows Explorer, or `unzip Lucky.zip`).
 3. Open `chrome://extensions` in Chrome (or any Chromium browser).
 4. Enable **Developer mode** in the top-right corner.
 5. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
