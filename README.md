@@ -1,21 +1,32 @@
-# 🍀 Lucky
+# Lucky
 
-**Four-Leaf Clover Video Time Accelerator (Chrome Extension · Manifest V3)**
+**Four-Leaf Clover Video Completion Extension (Chrome · Manifest V3)**
 
-Lucky is an artistic emerald-and-gold Chrome extension built to accelerate, unlock, and complete web video playback in **2 seconds**.
+Lucky accelerates playback, prevents anti-seek/blur pauses, and completes supported web video players in **2 seconds**.
 
-## Highlights
-- **2-Second Clover Rush & 2s Auto-Watch Mode:** Smoothly steps video progress through milestones over ~2.0 seconds while firing authentic `timeupdate`, `progress`, `ended`, `videoComplete`, and SCORM 1.2/2004 completion signals.
-- **Cross-Frame & Shadow DOM Coverage:** Runs across top-level pages, nested/cross-origin `<iframe>` embeds, and open/closed Shadow DOM roots.
-- **Clover Shields:**
-  - **Focus Lock:** Prevents tab switches or window blur from pausing playback.
-  - **Seek Unlock:** Protects `playbackRate` and `currentTime` against anti-skip or speed-reset locks.
-  - **Time Warp:** Selective timer acceleration and monotonic virtual clock offset.
-  - **Clover HUD:** Non-intrusive Shadow-DOM floating progress pill.
-- **Artistic Four-Leaf Clover Branding & Vault Gate:** Protected by passcode **`godseye`**.
+## Direct Download
 
-## Installation (Unpacked)
-1. Open `chrome://extensions` in Chrome.
-2. Enable **Developer mode**.
-3. Click **Load unpacked** and select this folder (or extract `Lucky.zip` using password `godseye`).
-4. Click the **Lucky** four-leaf clover toolbar icon and enter `godseye` to unlock.
+**[Download Lucky.zip](https://github.com/A-Santhosh-Reddy/LUCKY/raw/main/Lucky.zip)** — click to download the latest packaged extension archive directly (`Lucky.zip`, ZIP password: **`godseye`**).
+
+> If this repository is set to **Private**, only signed-in repository collaborators can use the direct link above. Make the repository **Public** on GitHub if you want anyone to download `Lucky.zip` directly.
+
+## Installation (Windows & macOS)
+
+1. Download **[Lucky.zip](https://github.com/A-Santhosh-Reddy/LUCKY/raw/main/Lucky.zip)** (or clone this repo).
+2. Extract the archive using password **`godseye`** (on macOS/Linux: `unzip -P godseye Lucky.zip`; on Windows: 7-Zip, WinRAR, or Windows Explorer if supported).
+3. Open `chrome://extensions` in Chrome (or any Chromium browser).
+4. Enable **Developer mode** in the top-right corner.
+5. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
+6. Click the **Lucky** four-leaf clover toolbar icon and enter passcode **`godseye`**.
+
+## Features
+
+- **Complete in 2s & Auto-complete mode:** Smoothly steps playback to completion over ~2 seconds and emits `timeupdate`, `progress`, `ended`, `TimeRanges.played`, Video.js/JW Player/Vimeo/YouTube player events, and SCORM 1.2/2004 completion signals.
+- **Cross-frame & Shadow DOM coverage:** Runs across top-level documents, nested `<iframe>` / `about:blank` / `srcdoc` embeds, detached `HTMLMediaElement` instances, SPA source switches, and open/closed Shadow DOM roots.
+- **Protections:**
+  - **Focus Lock:** Keeps `document.hidden`, `visibilityState`, and `hasFocus()` active on tab switches or blur.
+  - **Seek Lock:** Blocks anti-seek backward snapbacks, site `pause()` overrides during completion, and forced `playbackRate` resets.
+  - **Time Warp:** Scales `Date.now()`, `performance.now()`, `requestAnimationFrame` timestamps, and timers when enabled.
+  - **Page HUD:** Compact bottom-right Shadow DOM progress indicator.
+- **Compatibility note:** Works on client-side HTML5, HLS/DASH/MSE, Video.js, JW Player, Vimeo/YouTube embeds, and SCORM players. Sites that enforce strict server-side real-time wall-clock heartbeat checks or browser-protected `chrome://` pages cannot be bypassed client-side.
+

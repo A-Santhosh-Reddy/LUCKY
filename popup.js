@@ -26,11 +26,13 @@ const el = {
   passWrap: document.getElementById('passWrap'),
   lockError: document.getElementById('lockError'),
   lockBtn: document.getElementById('lockBtn'),
+  statusDot: document.getElementById('statusDot'),
   statusTag: document.getElementById('statusTag'),
   rushAllBtn: document.getElementById('rushAllBtn'),
   autoWatchToggle: document.getElementById('autoWatchToggle'),
   speedReadout: document.getElementById('speedReadout'),
   speedGrid: document.getElementById('speedGrid'),
+  shieldCount: document.getElementById('shieldCount'),
   shieldFocus: document.getElementById('shieldFocus'),
   shieldSeek: document.getElementById('shieldSeek'),
   shieldWarp: document.getElementById('shieldWarp'),
@@ -91,19 +93,27 @@ function renderControls() {
     btn.classList.toggle('active', spd === currentConfig.speed);
   }
 
-  el.shieldFocus.classList.toggle('active', Boolean(currentConfig.shields.focusLock));
-  el.shieldSeek.classList.toggle('active', Boolean(currentConfig.shields.seekUnlock));
-  el.shieldWarp.classList.toggle('active', Boolean(currentConfig.shields.timeWarp));
-  el.shieldHud.classList.toggle('active', Boolean(currentConfig.showHud));
+  const focusOn = Boolean(currentConfig.shields.focusLock);
+  const seekOn = Boolean(currentConfig.shields.seekUnlock);
+  const warpOn = Boolean(currentConfig.shields.timeWarp);
+  const hudOn = Boolean(currentConfig.showHud);
+
+  el.shieldFocus.classList.toggle('active', focusOn);
+  el.shieldSeek.classList.toggle('active', seekOn);
+  el.shieldWarp.classList.toggle('active', warpOn);
+  el.shieldHud.classList.toggle('active', hudOn);
+
+  const activeCount = [focusOn, seekOn, warpOn, hudOn].filter(Boolean).length;
+  el.shieldCount.textContent = `${activeCount} active`;
 }
 
 function renderEmptyRadar(text) {
   el.videoList.innerHTML = `
     <div class="empty-radar">
-      <svg class="radar-info-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9">
+      <svg class="radar-info-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="9"/>
         <path d="M12 8v4"/>
-        <circle cx="12" cy="16" r="0.6" fill="currentColor"/>
+        <circle cx="12" cy="16" r="0.6" fill="currentColor" stroke="none"/>
       </svg>
       <span></span>
     </div>
@@ -113,26 +123,29 @@ function renderEmptyRadar(text) {
 
 function renderVideos(videos, errorMsg = null) {
   if (errorMsg) {
+    el.statusDot.classList.add('muted');
     el.statusTag.textContent = 'Protected tab';
     renderEmptyRadar(errorMsg);
     return;
   }
 
   if (!videos || videos.length === 0) {
-    el.statusTag.textContent = currentConfig.autoWatch2s ? '2s Auto-Watch Armed' : 'No videos detected';
+    el.statusDot.classList.toggle('muted', !currentConfig.autoWatch2s);
+    el.statusTag.textContent = currentConfig.autoWatch2s ? 'Auto-complete ready' : 'No videos found';
     renderEmptyRadar('No active videos found on this page yet.');
     return;
   }
 
+  el.statusDot.classList.remove('muted');
   const rushingCount = videos.filter((v) => v.rushing).length;
   el.statusTag.textContent = rushingCount > 0
-    ? `Rushing ${rushingCount} video(s)...`
-    : `${videos.length} video${videos.length > 1 ? 's' : ''} locked on`;
+    ? `Completing ${rushingCount} video${rushingCount > 1 ? 's' : ''}...`
+    : `${videos.length} video${videos.length > 1 ? 's' : ''} ready`;
 
   el.videoList.innerHTML = '';
   videos.forEach((v, idx) => {
     const pct = v.duration > 0 ? Math.min(100, Math.round((v.currentTime / v.duration) * 100)) : (v.ended ? 100 : 0);
-    let host = 'Page Frame';
+    let host = 'Page frame';
     try {
       const u = new URL(v.frameUrl);
       host = v.isTop ? u.hostname : `Iframe · ${u.hostname}`;
@@ -143,10 +156,10 @@ function renderVideos(videos, errorMsg = null) {
     item.innerHTML = `
       <div class="video-meta">
         <div class="video-title">#${idx + 1} ${v.tag.toUpperCase()} · ${host}</div>
-        <div class="video-sub">${formatTime(v.currentTime)} / ${v.duration > 0 ? formatTime(v.duration) : 'Stream'} · ${v.ended ? 'Completed' : (v.rushing ? 'Rushing...' : `${pct}%`)}</div>
+        <div class="video-sub">${formatTime(v.currentTime)} / ${v.duration > 0 ? formatTime(v.duration) : 'Stream'} · ${v.ended ? 'Completed' : (v.rushing ? 'Completing...' : `${pct}%`)}</div>
         <div class="video-bar"><span style="width:${pct}%"></span></div>
       </div>
-      <button class="btn-mini-rush">${v.ended ? '↻ 2s' : '2s Rush'}</button>
+      <button class="btn-mini-rush" type="button">${v.ended ? 'Replay' : 'Complete'}</button>
     `;
 
     item.querySelector('.btn-mini-rush').addEventListener('click', async () => {
@@ -210,7 +223,7 @@ el.unlockForm.addEventListener('submit', async (e) => {
     await saveConfig();
     showView(true);
   } else {
-    el.lockError.textContent = 'Incorrect key. Try again.';
+    el.lockError.textContent = 'Incorrect passcode';
     el.passWrap.classList.remove('shake');
     void el.passWrap.offsetWidth;
     el.passWrap.classList.add('shake');
@@ -227,12 +240,12 @@ el.lockBtn.addEventListener('click', async () => {
 el.rushAllBtn.addEventListener('click', async () => {
   if (!activeTabId) return;
   el.rushAllBtn.classList.add('rushing');
-  el.rushAllBtn.querySelector('strong').textContent = 'Rushing to 100%...';
+  el.rushAllBtn.querySelector('strong').textContent = 'Completing...';
   await chrome.runtime.sendMessage({ type: 'RUSH_ALL', tabId: activeTabId }).catch(() => {});
   setTimeout(scanTab, 250);
   setTimeout(() => {
     el.rushAllBtn.classList.remove('rushing');
-    el.rushAllBtn.querySelector('strong').textContent = '2-Second Clover Rush';
+    el.rushAllBtn.querySelector('strong').textContent = 'Complete in 2s';
     scanTab();
   }, 2100);
 });

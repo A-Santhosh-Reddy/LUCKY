@@ -36,6 +36,8 @@
       "js": ["engine.js"],
       "run_at": "document_start",
       "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true,
       "world": "MAIN"
     },
     {
@@ -43,6 +45,8 @@
       "js": ["bridge.js"],
       "run_at": "document_start",
       "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true,
       "world": "ISOLATED"
     }
   ]

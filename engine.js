@@ -12,19 +12,23 @@
     clearTimeout: window.clearTimeout.bind(window),
     setInterval: window.setInterval.bind(window),
     clearInterval: window.clearInterval.bind(window),
+    requestAnimationFrame: window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : null,
     dateNow: Date.now.bind(Date),
     perfNow: performance.now.bind(performance),
     hasFocus: Document.prototype.hasFocus,
     attachShadow: Element.prototype.attachShadow,
     defineProperty: Object.defineProperty,
     getOwnPropertyDescriptor: Object.getOwnPropertyDescriptor,
+    mediaPlay: HTMLMediaElement.prototype.play,
+    mediaPause: HTMLMediaElement.prototype.pause,
     mediaDesc: {
       playbackRate: Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'playbackRate'),
       defaultPlaybackRate: Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'defaultPlaybackRate'),
       currentTime: Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime'),
       duration: Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'duration'),
       paused: Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'paused'),
-      ended: Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'ended')
+      ended: Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'ended'),
+      played: Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'played')
     },
     hiddenDesc: Object.getOwnPropertyDescriptor(Document.prototype, 'hidden'),
     visibilityDesc: Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState')
@@ -56,11 +60,32 @@
     }
   };
 
-  const activeRushes = new Map();       // media -> rushSession
-  const autoCompletedSet = new WeakSet(); // media already auto-completed
-  const intendedRates = new WeakMap();    // media -> desired playbackRate
-  const rushLockedTimes = new WeakMap();  // media -> last target time during rush
-  const originalMutedMap = new WeakMap(); // media -> boolean
+  const activeRushes = new Map();        // media -> rushSession
+  const completedMetaMap = new WeakMap(); // media -> { src, duration }
+  const rushedCompletedSet = new WeakSet(); // media -> true after Lucky rush completes
+  const trackedMedia = new Set();        // detached or active HTMLMediaElement instances
+  const intendedRates = new WeakMap();     // media -> desired playbackRate
+  const rushLockedTimes = new WeakMap();   // media -> last target time during rush
+  const originalMutedMap = new WeakMap();  // media -> boolean
+
+  function getMediaSignature(media) {
+    return {
+      src: media.currentSrc || media.src || '',
+      duration: Number(realGetDuration(media))
+    };
+  }
+
+  function isAlreadyAutoCompleted(media) {
+    const prev = completedMetaMap.get(media);
+    if (!prev) return false;
+    const cur = getMediaSignature(media);
+    if (prev.src && cur.src && prev.src !== cur.src) return false;
+    if (!prev.src && cur.src) return false;
+    if (Number.isFinite(prev.duration) && Number.isFinite(cur.duration) && Math.abs(prev.duration - cur.duration) > 0.5) {
+      return false;
+    }
+    return true;
+  }
 
   // Smooth monotonic virtual clock
   let lastRealNow = Native.dateNow();
@@ -120,6 +145,14 @@
       }
       return Native.setInterval(fn, ms, ...args);
     };
+    if (Native.requestAnimationFrame) {
+      window.requestAnimationFrame = function (cb) {
+        return Native.requestAnimationFrame(() => {
+          const ts = isTimeWarpActive() ? advanceVirtualClock().perf : Native.perfNow();
+          cb(ts);
+        });
+      };
+    }
   } catch (_) {}
 
   // ---------------------------------------------------------------------------
@@ -237,15 +270,62 @@
         }
       });
     }
+
+    if (Native.mediaDesc.played?.configurable) {
+      Native.defineProperty(HTMLMediaElement.prototype, 'played', {
+        configurable: true,
+        get() {
+          if (state.unlocked && (activeRushes.has(this) || rushedCompletedSet.has(this))) {
+            const self = this;
+            return {
+              length: 1,
+              start(idx) {
+                if (idx !== 0) throw new DOMException('Index out of range', 'IndexSizeError');
+                return 0;
+              },
+              end(idx) {
+                if (idx !== 0) throw new DOMException('Index out of range', 'IndexSizeError');
+                const dur = realGetDuration(self);
+                const cur = realGetTime(self);
+                if (rushedCompletedSet.has(self) && Number.isFinite(dur) && dur > 0) return dur;
+                return Math.max(0, Number.isFinite(cur) ? cur : 0);
+              }
+            };
+          }
+          return Native.mediaDesc.played.get.call(this);
+        }
+      });
+    }
+
+    HTMLMediaElement.prototype.play = function (...args) {
+      if (this instanceof HTMLMediaElement) trackedMedia.add(this);
+      return Native.mediaPlay.apply(this, args);
+    };
+
+    HTMLMediaElement.prototype.pause = function (...args) {
+      // Ignore anti-cheat pause calls while Lucky is actively completing this media
+      if (state.unlocked && activeRushes.has(this)) {
+        return;
+      }
+      return Native.mediaPause.apply(this, args);
+    };
   } catch (_) {}
 
-  // Block anti-seek / anti-ratechange listeners during active Rush
+  // Keep seeking propagation intact for MSE/HLS segment loaders; block backward snapbacks & anti-pause instead
   document.addEventListener('seeking', (e) => {
-    if (state.unlocked && activeRushes.has(e.target)) {
-      // Allow video itself to seek while shielding site scripts from snapping back
-      if (state.shields.seekUnlock) {
-        e.stopImmediatePropagation();
+    const media = e.target;
+    if (state.unlocked && activeRushes.has(media) && state.shields.seekUnlock && rushLockedTimes.has(media)) {
+      const lockedTarget = rushLockedTimes.get(media);
+      if (realGetTime(media) < lockedTarget - 1.5) {
+        try { realSetTime(media, lockedTarget); } catch (_) {}
       }
+    }
+  }, true);
+
+  document.addEventListener('pause', (e) => {
+    const media = e.target;
+    if (state.unlocked && activeRushes.has(media)) {
+      try { Native.mediaPlay.call(media)?.catch?.(() => {}); } catch (_) {}
     }
   }, true);
 
@@ -288,6 +368,17 @@
       if (sr.isConnected) {
         collectMediaFromRoot(sr, out);
       }
+    }
+    for (const m of trackedMedia) {
+      if (!m || !(m instanceof HTMLMediaElement)) {
+        trackedMedia.delete(m);
+        continue;
+      }
+      if (!m.isConnected && m.ended && !activeRushes.has(m)) {
+        trackedMedia.delete(m);
+        continue;
+      }
+      if (!out.includes(m)) out.push(m);
     }
     return out;
   }
@@ -397,7 +488,7 @@
 
     hudHost = document.createElement('div');
     hudHost.id = 'lucky-clover-hud-host';
-    hudHost.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:2147483647;pointer-events:none;';
+    hudHost.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:2147483647;pointer-events:none;';
     hudShadow = Native.attachShadow.call(hudHost, { mode: 'closed' });
     hudShadow.innerHTML = `
       <style>
@@ -405,83 +496,76 @@
           display: flex;
           align-items: center;
           gap: 10px;
-          padding: 10px 14px;
-          border-radius: 999px;
-          background: linear-gradient(135deg, rgba(8, 28, 21, 0.94), rgba(4, 15, 11, 0.96));
-          border: 1px solid rgba(235, 196, 98, 0.55);
-          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 20px rgba(34, 197, 94, 0.22);
+          padding: 10px 12px;
+          border-radius: 10px;
+          background: rgba(19, 24, 21, 0.94);
+          border: 1px solid rgba(236, 241, 238, 0.12);
+          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
           backdrop-filter: blur(12px);
-          color: #ecfdf5;
-          font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-          font-size: 12.5px;
-          font-weight: 600;
-          letter-spacing: 0.2px;
+          color: #ecf1ee;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+          font-size: 12px;
+          font-weight: 500;
+          letter-spacing: -0.005em;
           opacity: 0;
-          transform: translateY(10px) scale(0.96);
-          transition: opacity 0.25s ease, transform 0.25s ease;
+          transform: translateY(8px);
+          transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .pill.visible {
           opacity: 1;
-          transform: translateY(0) scale(1);
+          transform: translateY(0);
         }
         .clover {
-          width: 20px;
-          height: 20px;
+          width: 18px;
+          height: 18px;
           flex-shrink: 0;
-          animation: spin 1.6s linear infinite;
-        }
-        .clover.done {
-          animation: pop 0.4s ease forwards;
-        }
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        @keyframes pop {
-          0% { transform: scale(0.8); }
-          60% { transform: scale(1.22); }
-          100% { transform: scale(1); }
         }
         .meta {
           display: flex;
           flex-direction: column;
-          gap: 4px;
-          min-width: 140px;
+          gap: 6px;
+          min-width: 152px;
         }
         .row {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          gap: 8px;
+          gap: 12px;
         }
-        .brand { color: #fde68a; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
-        .pct { color: #6ee7b7; font-variant-numeric: tabular-nums; }
+        .brand { color: #ecf1ee; font-size: 12px; font-weight: 500; }
+        .pct {
+          color: #9ba8a0;
+          font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, monospace;
+          font-size: 11px;
+          font-variant-numeric: tabular-nums;
+        }
+        .pct.done { color: #34d399; }
         .bar {
           width: 100%;
-          height: 4px;
-          border-radius: 99px;
-          background: rgba(255, 255, 255, 0.12);
+          height: 3px;
+          border-radius: 2px;
+          background: rgba(236, 241, 238, 0.1);
           overflow: hidden;
         }
         .fill {
           height: 100%;
           width: 0%;
-          border-radius: 99px;
-          background: linear-gradient(90deg, #10b981, #fde047);
-          transition: width 0.14s linear;
+          border-radius: 2px;
+          background: #34d399;
+          transition: width 0.16s cubic-bezier(0.22, 1, 0.36, 1);
         }
       </style>
       <div class="pill" id="pill">
         <svg class="clover" id="clover" viewBox="0 0 64 64" fill="none">
-          <path d="M32 32 C22 14, 10 22, 16 32 C10 42, 22 50, 32 32Z" fill="#34d399" stroke="#fde68a" stroke-width="2"/>
-          <path d="M32 32 C14 22, 22 10, 32 16 C42 10, 50 22, 32 32Z" fill="#10b981" stroke="#fde68a" stroke-width="2"/>
-          <path d="M32 32 C42 14, 54 22, 48 32 C54 42, 42 50, 32 32Z" fill="#34d399" stroke="#fde68a" stroke-width="2"/>
-          <path d="M32 32 C14 42, 22 54, 32 48 C42 54, 50 42, 32 32Z" fill="#059669" stroke="#fde68a" stroke-width="2"/>
-          <circle cx="32" cy="32" r="4" fill="#fde047"/>
+          <path d="M32 32 C22 14, 10 22, 16 32 C10 42, 22 50, 32 32Z" fill="#34d399"/>
+          <path d="M32 32 C14 22, 22 10, 32 16 C42 10, 50 22, 32 32Z" fill="#10b981"/>
+          <path d="M32 32 C42 14, 54 22, 48 32 C54 42, 42 50, 32 32Z" fill="#34d399"/>
+          <path d="M32 32 C14 42, 22 54, 32 48 C42 54, 50 42, 32 32Z" fill="#059669"/>
+          <circle cx="32" cy="32" r="3.5" fill="#ecf1ee"/>
         </svg>
         <div class="meta">
           <div class="row">
-            <span class="brand" id="label">Lucky · 2s Rush</span>
+            <span class="brand" id="label">Lucky · Completing</span>
             <span class="pct" id="pct">0%</span>
           </div>
           <div class="bar"><div class="fill" id="fill"></div></div>
@@ -499,24 +583,20 @@
     Native.clearTimeout(hudHideTimer);
 
     const pill = sh.getElementById('pill');
-    const clover = sh.getElementById('clover');
     const labelEl = sh.getElementById('label');
     const pctEl = sh.getElementById('pct');
     const fillEl = sh.getElementById('fill');
 
     labelEl.textContent = label;
     pctEl.textContent = `${Math.round(percent)}%`;
+    pctEl.classList.toggle('done', Boolean(done));
     fillEl.style.width = `${Math.min(100, Math.max(0, percent))}%`;
     pill.classList.add('visible');
 
     if (done) {
-      clover.classList.add('done');
       hudHideTimer = Native.setTimeout(() => {
         pill.classList.remove('visible');
-        clover.classList.remove('done');
-      }, 1600);
-    } else {
-      clover.classList.remove('done');
+      }, 1500);
     }
   }
 
@@ -550,15 +630,16 @@
   async function rushMedia(media, force = false) {
     if (!state.unlocked) return { ok: false, reason: 'locked' };
     if (!(media instanceof HTMLMediaElement)) return { ok: false, reason: 'invalid' };
+    trackedMedia.add(media);
     if (activeRushes.has(media)) return { ok: true, status: 'already-rushing' };
 
-    if (!force && autoCompletedSet.has(media)) {
+    if (!force && isAlreadyAutoCompleted(media)) {
       return { ok: true, status: 'already-completed' };
     }
 
     const session = { cancelled: false, timers: [] };
     activeRushes.set(media, session);
-    autoCompletedSet.add(media);
+    completedMetaMap.set(media, getMediaSignature(media));
 
     // Save mute state & ensure playback isn't blocked by browser autoplay policy
     if (!originalMutedMap.has(media)) {
@@ -567,7 +648,7 @@
     try {
       media.muted = true;
       realSetRate(media, 16);
-      await media.play?.().catch(() => {});
+      await Native.mediaPlay.call(media)?.catch?.(() => {});
     } catch (_) {}
 
     const duration = await waitForDuration(media, 800);
@@ -575,10 +656,11 @@
       activeRushes.delete(media);
       return { ok: false, reason: 'cancelled' };
     }
+    completedMetaMap.set(media, getMediaSignature(media));
 
     // Handle live streams or unknown duration gracefully
     if (!Number.isFinite(duration) || duration <= 0) {
-      updateHud('Lucky · 16x Stream', 100, true);
+      updateHud('Lucky · 16x stream', 100, true);
       activeRushes.delete(media);
       return { ok: true, status: 'stream-accelerated' };
     }
@@ -586,9 +668,10 @@
     // Very short video (< 2s): just let 16x finish naturally
     if (duration <= 2.0) {
       realSetRate(media, 16);
-      updateHud('Lucky · 2s Rush', 100, true);
+      updateHud('Lucky · Completing', 100, true);
       Native.setTimeout(() => {
         try {
+          rushedCompletedSet.add(media);
           realSetTime(media, duration);
           media.dispatchEvent(new Event('timeupdate'));
           media.dispatchEvent(new Event('ended'));
@@ -605,11 +688,11 @@
     const totalStepWindow = Math.max(1200, (state.rushDurationMs || 2000) - 200);
     const stepInterval = Math.floor(totalStepWindow / fractions.length);
 
-    updateHud('Lucky · 2s Rush', 4, false);
+    updateHud('Lucky · Completing', 4, false);
 
     fractions.forEach((frac, idx) => {
       const tId = Native.setTimeout(() => {
-        if (session.cancelled || !media.isConnected) return;
+        if (session.cancelled || (!media.isConnected && !trackedMedia.has(media))) return;
         const current = realGetTime(media);
         const target = Math.max(current, Math.min(duration - 0.04, duration * frac));
         rushLockedTimes.set(media, target);
@@ -622,7 +705,7 @@
           media.dispatchEvent(new Event('progress'));
         } catch (_) {}
 
-        updateHud('Lucky · 2s Rush', Math.round(frac * 100), false);
+        updateHud('Lucky · Completing', Math.round(frac * 100), false);
       }, idx * stepInterval);
       session.timers.push(tId);
     });
@@ -640,6 +723,7 @@
 
       const finishTimer = Native.setTimeout(() => {
         try {
+          rushedCompletedSet.add(media);
           if (!media.ended) {
             rushLockedTimes.set(media, duration);
             realSetTime(media, duration);
@@ -656,7 +740,7 @@
 
         activeRushes.delete(media);
         rushLockedTimes.delete(media);
-        updateHud('Lucky · Completed in 2s', 100, true);
+        updateHud('Lucky · Completed', 100, true);
       }, 140);
       session.timers.push(finishTimer);
     }, fractions.length * stepInterval + 40);
@@ -690,9 +774,10 @@
   function handleMediaActivity(media) {
     if (!state.unlocked) return;
     if (!(media instanceof HTMLMediaElement)) return;
+    trackedMedia.add(media);
     if (media.ended) return;
 
-    if (state.autoWatch2s && !activeRushes.has(media) && !autoCompletedSet.has(media)) {
+    if (state.autoWatch2s && !activeRushes.has(media) && !isAlreadyAutoCompleted(media)) {
       const cur = realGetTime(media);
       const dur = realGetDuration(media);
       if (!media.paused && (cur > 0.05 || (Number.isFinite(dur) && dur > 0))) {
@@ -704,6 +789,19 @@
         try { realSetRate(media, state.speed); } catch (_) {}
       }
     }
+  }
+
+  // Reset completion cache on SPA source changes (e.g. YouTube/Udemy reusing one <video> element)
+  for (const evt of ['loadstart', 'emptied']) {
+    document.addEventListener(evt, (e) => {
+      if (e.target instanceof HTMLMediaElement) {
+        if (!activeRushes.has(e.target)) {
+          completedMetaMap.delete(e.target);
+          rushedCompletedSet.delete(e.target);
+          rushLockedTimes.delete(e.target);
+        }
+      }
+    }, true);
   }
 
   // Listen in capture phase for any video playback across the document & shadow DOM
