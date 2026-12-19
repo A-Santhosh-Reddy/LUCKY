@@ -97,25 +97,7 @@
       </div>
 
       <div class="card section">
-        <div class="volume-row">
-          <button id="muteBtn" class="icon-btn-sm" type="button" title="Toggle mute" aria-label="Toggle mute">
-            <svg id="muteIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-            </svg>
-          </button>
-          <input id="volumeSlider" class="clay-range" type="range" min="0" max="100" step="1" value="100" aria-label="Volume" />
-          <span class="mono-meta" id="volumeReadout">100%</span>
-        </div>
-        <div class="toggle-row">
-          <span class="toggle-label">Remember volume &amp; mute</span>
-          <label class="switch">
-            <input type="checkbox" id="rememberVolumeToggle" />
-            <span class="slider"></span>
-          </label>
-        </div>
-        <div class="toggle-row">
+        <div class="toggle-row compact">
           <span class="toggle-label">Keyboard shortcuts</span>
           <label class="switch">
             <input type="checkbox" id="shortcutsToggle" />
@@ -127,7 +109,6 @@
           <span><kbd>R</kbd> 1×</span>
           <span><kbd>K</kbd> Play</span>
           <span><kbd>J</kbd><kbd>L</kbd> ±10s</span>
-          <span><kbd>M</kbd> Mute</span>
         </div>
       </div>
 

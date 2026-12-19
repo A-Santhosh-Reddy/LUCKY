@@ -6,9 +6,6 @@ const SPEED_STEPS = [0.5, 1, 1.5, 2, 4, 8, 12, 16];
 const DEFAULT_PREFS = {
   unlocked: false,
   speed: 1,
-  rememberVolume: true,
-  volume: 1,
-  muted: false,
   shortcutsEnabled: true
 };
 
@@ -31,11 +28,6 @@ const el = {
   speedUpBtn: document.getElementById('speedUpBtn'),
   speedReadout: document.getElementById('speedReadout'),
   speedGrid: document.getElementById('speedGrid'),
-  muteBtn: document.getElementById('muteBtn'),
-  muteIcon: document.getElementById('muteIcon'),
-  volumeSlider: document.getElementById('volumeSlider'),
-  volumeReadout: document.getElementById('volumeReadout'),
-  rememberVolumeToggle: document.getElementById('rememberVolumeToggle'),
   shortcutsToggle: document.getElementById('shortcutsToggle'),
   mediaCount: document.getElementById('mediaCount'),
   mediaList: document.getElementById('mediaList')
@@ -57,36 +49,12 @@ function formatTime(sec) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-function renderMuteIcon(muted) {
-  el.muteBtn.classList.toggle('muted', Boolean(muted));
-  if (muted) {
-    el.muteIcon.innerHTML = `
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-      <line x1="23" y1="9" x2="17" y2="15"/>
-      <line x1="17" y1="9" x2="23" y2="15"/>
-    `;
-  } else {
-    el.muteIcon.innerHTML = `
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-    `;
-  }
-}
-
 function renderPrefs() {
   const spd = Number(prefs.speed) || 1;
   el.speedReadout.textContent = `${spd}×`;
   for (const btn of el.speedGrid.querySelectorAll('.speed-pill')) {
     btn.classList.toggle('active', Math.abs(Number(btn.dataset.speed) - spd) < 0.01);
   }
-
-  const pct = Math.round(Math.max(0, Math.min(1, Number(prefs.volume))) * 100);
-  el.volumeSlider.value = String(pct);
-  el.volumeReadout.textContent = prefs.muted ? 'Muted' : `${pct}%`;
-  renderMuteIcon(Boolean(prefs.muted));
-
-  el.rememberVolumeToggle.checked = Boolean(prefs.rememberVolume);
   el.shortcutsToggle.checked = Boolean(prefs.shortcutsEnabled);
 }
 
@@ -140,7 +108,7 @@ function renderMedia(items, errorMsg = null) {
       <div class="media-top">
         <div class="media-meta">
           <div class="media-title">#${idx + 1} ${m.tag.toUpperCase()} · ${host}</div>
-          <div class="media-sub">${formatTime(m.currentTime)} / ${m.duration > 0 ? formatTime(m.duration) : 'Stream'} · ${m.playbackRate}×${m.muted ? ' · Muted' : ''}</div>
+          <div class="media-sub">${formatTime(m.currentTime)} / ${m.duration > 0 ? formatTime(m.duration) : 'Stream'} · ${m.playbackRate}×</div>
         </div>
         <div class="media-controls">
           <button class="ctrl-btn" type="button" data-action="back" title="Back 10 seconds">−10</button>
@@ -261,20 +229,6 @@ el.speedGrid.addEventListener('click', (e) => {
 
 el.speedDownBtn.addEventListener('click', () => stepSpeed(-1));
 el.speedUpBtn.addEventListener('click', () => stepSpeed(1));
-
-el.muteBtn.addEventListener('click', () => {
-  saveAndSyncPrefs({ muted: !prefs.muted });
-  setTimeout(scanTab, 120);
-});
-
-el.volumeSlider.addEventListener('input', () => {
-  const v = Number(el.volumeSlider.value) / 100;
-  saveAndSyncPrefs({ volume: v, muted: v === 0 });
-});
-
-el.rememberVolumeToggle.addEventListener('change', () => {
-  saveAndSyncPrefs({ rememberVolume: el.rememberVolumeToggle.checked });
-});
 
 el.shortcutsToggle.addEventListener('change', () => {
   saveAndSyncPrefs({ shortcutsEnabled: el.shortcutsToggle.checked });

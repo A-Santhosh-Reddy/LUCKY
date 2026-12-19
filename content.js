@@ -8,9 +8,6 @@
 
   const prefs = {
     speed: 1,
-    rememberVolume: true,
-    volume: 1,
-    muted: false,
     shortcutsEnabled: true
   };
 
@@ -48,15 +45,6 @@
           media.playbackRate = prefs.speed;
         }
       }
-      if (prefs.rememberVolume) {
-        const targetVol = clamp(Number(prefs.volume), 0, 1);
-        if (Number.isFinite(targetVol) && Math.abs(media.volume - targetVol) > 0.01) {
-          media.volume = targetVol;
-        }
-        if (Boolean(media.muted) !== Boolean(prefs.muted)) {
-          media.muted = Boolean(prefs.muted);
-        }
-      }
     } catch (_) {}
   }
 
@@ -74,8 +62,6 @@
       duration: Number.isFinite(el.duration) ? el.duration : 0,
       paused: Boolean(el.paused),
       ended: Boolean(el.ended),
-      muted: Boolean(el.muted),
-      volume: Number.isFinite(el.volume) ? el.volume : 1,
       playbackRate: Number.isFinite(el.playbackRate) ? el.playbackRate : 1
     }));
     return { ok: true, url: location.href, media };
@@ -100,26 +86,6 @@
             const delta = Number(value) || 0;
             const maxDur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : Infinity;
             el.currentTime = clamp((el.currentTime || 0) + delta, 0, maxDur);
-            break;
-          }
-          case 'toggleMute':
-            el.muted = !el.muted;
-            if (prefs.rememberVolume) {
-              prefs.muted = el.muted;
-              savePrefs();
-            }
-            break;
-          case 'setVolume': {
-            const v = clamp(Number(value), 0, 1);
-            if (Number.isFinite(v)) {
-              el.volume = v;
-              if (v > 0 && el.muted) el.muted = false;
-              if (prefs.rememberVolume) {
-                prefs.volume = v;
-                prefs.muted = el.muted;
-                savePrefs();
-              }
-            }
             break;
           }
           case 'setSpeed': {
@@ -195,9 +161,6 @@
     } else if (key === 'r') {
       e.preventDefault();
       controlMedia(undefined, 'setSpeed', 1);
-    } else if (key === 'm') {
-      e.preventDefault();
-      controlMedia(0, 'toggleMute');
     } else if (key === 'j') {
       e.preventDefault();
       controlMedia(0, 'seekBy', -10);
@@ -210,19 +173,9 @@
     }
   });
 
-  // Apply stored speed & volume preferences when new media elements start playing
   document.addEventListener('loadedmetadata', (e) => {
     if (e.target instanceof HTMLMediaElement) {
       applyPrefsToElement(e.target);
-    }
-  }, true);
-
-  document.addEventListener('volumechange', (e) => {
-    if (!prefs.rememberVolume) return;
-    if (e.target instanceof HTMLMediaElement && e.isTrusted) {
-      prefs.volume = clamp(e.target.volume, 0, 1);
-      prefs.muted = Boolean(e.target.muted);
-      savePrefs();
     }
   }, true);
 
