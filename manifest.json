@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Lucky",
-  "version": "3.0.0",
-  "description": "Clean local video and audio playback controls with speed presets, volume memory, keyboard shortcuts, and frame media discovery.",
+  "version": "3.1.0",
+  "description": "Passcode-protected local video and audio playback controls with speeds up to 16×, volume memory, and keyboard shortcuts.",
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": ["<all_urls>"],
   "icons": {

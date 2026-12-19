@@ -6,7 +6,7 @@ Lucky is a lightweight Chrome extension with a tactile Claymorphism popup for st
 
 ## Direct Download
 
-**[Download Lucky.zip](https://github.com/A-Santhosh-Reddy/LUCKY/raw/main/Lucky.zip)** — standard unencrypted `.zip` archive.
+**[Download Lucky.zip](https://github.com/A-Santhosh-Reddy/LUCKY/raw/main/Lucky.zip)** — standard unencrypted `.zip` archive (extension popup passcode: **`godseye`**).
 
 ## Installation (Windows & macOS)
 
@@ -15,11 +15,12 @@ Lucky is a lightweight Chrome extension with a tactile Claymorphism popup for st
 3. Open `chrome://extensions` in Chrome (or any Chromium browser).
 4. Enable **Developer mode** in the top-right corner.
 5. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
-6. Click the **Lucky** four-leaf clover toolbar icon to control active video and audio elements on the page.
+6. Click the **Lucky** four-leaf clover toolbar icon and enter passcode **`godseye`** to unlock.
 
 ## Features
 
-- **Speed selector:** Presets from `0.5×` to `4×` with `−` / `+` fine stepping.
+- **Passcode lock:** Protected by SHA-256 passcode gate (`godseye`) with a quick lock button in the top bar.
+- **Speed selector:** Presets from `0.5×` to `16×` (`0.5×`, `1×`, `1.5×`, `2×`, `4×`, `8×`, `12×`, `16×`) with `−` / `+` fine stepping.
 - **Volume & mute memory:** Adjust volume or mute directly from the popup, optionally persisted across pages via `chrome.storage.local`.
 - **Keyboard shortcuts** (toggleable; ignored while typing in form fields):
   - `[` / `]` — decrease / increase playback speed

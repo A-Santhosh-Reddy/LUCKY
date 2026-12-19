@@ -1,6 +1,7 @@
 'use strict';
 
 const DEFAULT_PREFS = {
+  unlocked: false,
   speed: 1,
   rememberVolume: true,
   volume: 1,

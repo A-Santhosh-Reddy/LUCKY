@@ -4,7 +4,7 @@
   if (window.__luckyControlsLoaded) return;
   window.__luckyControlsLoaded = true;
 
-  const SPEED_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+  const SPEED_STEPS = [0.5, 1, 1.5, 2, 4, 8, 12, 16];
 
   const prefs = {
     speed: 1,
@@ -43,7 +43,7 @@
   function applyPrefsToElement(media) {
     if (!media) return;
     try {
-      if (Number.isFinite(prefs.speed) && prefs.speed >= 0.25 && prefs.speed <= 4) {
+      if (Number.isFinite(prefs.speed) && prefs.speed >= 0.25 && prefs.speed <= 16) {
         if (Math.abs(media.playbackRate - prefs.speed) > 0.01) {
           media.playbackRate = prefs.speed;
         }
@@ -123,7 +123,7 @@
             break;
           }
           case 'setSpeed': {
-            const r = clamp(Number(value), 0.25, 4);
+            const r = clamp(Number(value), 0.25, 16);
             if (Number.isFinite(r)) {
               el.playbackRate = r;
               prefs.speed = r;

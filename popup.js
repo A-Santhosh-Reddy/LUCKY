@@ -1,8 +1,10 @@
 'use strict';
 
-const SPEED_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+const PASS_HASH = '7be7ac11ee5add5e6a5f2b383b3fa7c65f18d68a5f05aba7d9deba65b298ae08';
+const SPEED_STEPS = [0.5, 1, 1.5, 2, 4, 8, 12, 16];
 
 const DEFAULT_PREFS = {
+  unlocked: false,
   speed: 1,
   rememberVolume: true,
   volume: 1,
@@ -15,6 +17,13 @@ let activeTabId = null;
 let pollTimer = null;
 
 const el = {
+  lockView: document.getElementById('lockView'),
+  mainView: document.getElementById('mainView'),
+  unlockForm: document.getElementById('unlockForm'),
+  passWrap: document.getElementById('passWrap'),
+  passInput: document.getElementById('passInput'),
+  lockError: document.getElementById('lockError'),
+  lockBtn: document.getElementById('lockBtn'),
   statusDot: document.getElementById('statusDot'),
   statusTag: document.getElementById('statusTag'),
   refreshBtn: document.getElementById('refreshBtn'),
@@ -31,6 +40,14 @@ const el = {
   mediaCount: document.getElementById('mediaCount'),
   mediaList: document.getElementById('mediaList')
 };
+
+async function sha256Hex(str) {
+  const buf = new TextEncoder().encode(str);
+  const digest = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
 
 function formatTime(sec) {
   if (!Number.isFinite(sec) || sec <= 0) return '0:00';
@@ -166,7 +183,7 @@ async function sendMediaAction(item, action, value) {
 }
 
 async function scanTab() {
-  if (!activeTabId) return;
+  if (!activeTabId || !prefs.unlocked) return;
   try {
     const res = await chrome.runtime.sendMessage({ type: 'GET_TAB_MEDIA', tabId: activeTabId });
     if (!res || !res.ok) {
@@ -176,6 +193,26 @@ async function scanTab() {
     renderMedia(res.media);
   } catch (_) {
     renderMedia(null, 'Open a regular web page to control media.');
+  }
+}
+
+function showView(unlocked) {
+  el.lockView.classList.toggle('hidden', unlocked);
+  el.mainView.classList.toggle('hidden', !unlocked);
+
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+
+  if (unlocked) {
+    renderPrefs();
+    scanTab();
+    pollTimer = setInterval(scanTab, 1200);
+  } else {
+    el.passInput.value = '';
+    el.lockError.textContent = '';
+    setTimeout(() => el.passInput.focus(), 50);
   }
 }
 
@@ -194,6 +231,26 @@ function stepSpeed(delta) {
   saveAndSyncPrefs({ speed: SPEED_STEPS[nextIdx] });
   setTimeout(scanTab, 120);
 }
+
+el.unlockForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const hash = await sha256Hex(el.passInput.value.trim());
+  if (hash === PASS_HASH) {
+    await saveAndSyncPrefs({ unlocked: true });
+    showView(true);
+  } else {
+    el.lockError.textContent = 'Incorrect passcode';
+    el.passWrap.classList.remove('shake');
+    void el.passWrap.offsetWidth;
+    el.passWrap.classList.add('shake');
+    el.passInput.select();
+  }
+});
+
+el.lockBtn.addEventListener('click', async () => {
+  await saveAndSyncPrefs({ unlocked: false });
+  showView(false);
+});
 
 el.speedGrid.addEventListener('click', (e) => {
   const btn = e.target.closest('.speed-pill');
@@ -232,9 +289,7 @@ el.refreshBtn.addEventListener('click', scanTab);
   if (res && res.luckyPrefs && typeof res.luckyPrefs === 'object') {
     prefs = { ...DEFAULT_PREFS, ...res.luckyPrefs };
   }
-  renderPrefs();
-  await scanTab();
-  pollTimer = setInterval(scanTab, 1200);
+  showView(Boolean(prefs.unlocked));
 })();
 
 window.addEventListener('pagehide', () => {
