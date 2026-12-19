@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Lucky",
-  "version": "3.2.0",
-  "description": "Passcode-protected local video and audio playback controls with speeds up to 16× and keyboard shortcuts.",
+  "version": "4.0.0",
+  "description": "Passcode-protected local media controller with speeds up to 16×, Picture-in-Picture, keyboard shortcuts, and an on-page Clay mini bar.",
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": ["<all_urls>"],
   "icons": {
@@ -28,7 +28,8 @@
       "js": ["content.js"],
       "run_at": "document_idle",
       "all_frames": true,
-      "match_about_blank": true
+      "match_about_blank": true,
+      "match_origin_as_fallback": true
     }
   ]
 }

@@ -6,7 +6,8 @@ const SPEED_STEPS = [0.5, 1, 1.5, 2, 4, 8, 12, 16];
 const DEFAULT_PREFS = {
   unlocked: false,
   speed: 1,
-  shortcutsEnabled: true
+  shortcutsEnabled: true,
+  showOverlay: true
 };
 
 let prefs = { ...DEFAULT_PREFS };
@@ -28,6 +29,7 @@ const el = {
   speedUpBtn: document.getElementById('speedUpBtn'),
   speedReadout: document.getElementById('speedReadout'),
   speedGrid: document.getElementById('speedGrid'),
+  overlayToggle: document.getElementById('overlayToggle'),
   shortcutsToggle: document.getElementById('shortcutsToggle'),
   mediaCount: document.getElementById('mediaCount'),
   mediaList: document.getElementById('mediaList')
@@ -55,6 +57,7 @@ function renderPrefs() {
   for (const btn of el.speedGrid.querySelectorAll('.speed-pill')) {
     btn.classList.toggle('active', Math.abs(Number(btn.dataset.speed) - spd) < 0.01);
   }
+  el.overlayToggle.checked = Boolean(prefs.showOverlay);
   el.shortcutsToggle.checked = Boolean(prefs.shortcutsEnabled);
 }
 
@@ -107,21 +110,31 @@ function renderMedia(items, errorMsg = null) {
     card.innerHTML = `
       <div class="media-top">
         <div class="media-meta">
-          <div class="media-title">#${idx + 1} ${m.tag.toUpperCase()} · ${host}</div>
-          <div class="media-sub">${formatTime(m.currentTime)} / ${m.duration > 0 ? formatTime(m.duration) : 'Stream'} · ${m.playbackRate}×</div>
+          <div class="media-title"></div>
+          <div class="media-sub"></div>
         </div>
         <div class="media-controls">
           <button class="ctrl-btn" type="button" data-action="back" title="Back 10 seconds">−10</button>
-          <button class="ctrl-btn primary" type="button" data-action="play" title="${m.paused ? 'Play' : 'Pause'}">${m.paused ? 'Play' : 'Pause'}</button>
+          <button class="ctrl-btn primary" type="button" data-action="play"></button>
           <button class="ctrl-btn" type="button" data-action="fwd" title="Forward 10 seconds">+10</button>
+          ${m.pipSupported ? `<button class="ctrl-btn${m.pip ? ' primary' : ''}" type="button" data-action="pip" title="Picture-in-Picture">PiP</button>` : ''}
         </div>
       </div>
       <div class="media-bar"><span style="width:${pct}%"></span></div>
     `;
+    card.querySelector('.media-title').textContent = `#${idx + 1} ${String(m.tag || 'media').toUpperCase()} · ${host}`;
+    card.querySelector('.media-sub').textContent = `${formatTime(m.currentTime)} / ${m.duration > 0 ? formatTime(m.duration) : 'Stream'} · ${m.playbackRate}×`;
+    const playBtn = card.querySelector('[data-action="play"]');
+    playBtn.title = m.paused ? 'Play' : 'Pause';
+    playBtn.textContent = m.paused ? 'Play' : 'Pause';
 
     card.querySelector('[data-action="back"]').addEventListener('click', () => sendMediaAction(m, 'seekBy', -10));
-    card.querySelector('[data-action="play"]').addEventListener('click', () => sendMediaAction(m, 'togglePlay'));
+    playBtn.addEventListener('click', () => sendMediaAction(m, 'togglePlay'));
     card.querySelector('[data-action="fwd"]').addEventListener('click', () => sendMediaAction(m, 'seekBy', 10));
+    const pipBtn = card.querySelector('[data-action="pip"]');
+    if (pipBtn) {
+      pipBtn.addEventListener('click', () => sendMediaAction(m, 'togglePiP'));
+    }
 
     el.mediaList.appendChild(card);
   });
@@ -230,8 +243,24 @@ el.speedGrid.addEventListener('click', (e) => {
 el.speedDownBtn.addEventListener('click', () => stepSpeed(-1));
 el.speedUpBtn.addEventListener('click', () => stepSpeed(1));
 
+el.overlayToggle.addEventListener('change', () => {
+  saveAndSyncPrefs({ showOverlay: el.overlayToggle.checked });
+});
+
 el.shortcutsToggle.addEventListener('change', () => {
   saveAndSyncPrefs({ shortcutsEnabled: el.shortcutsToggle.checked });
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local' || !changes.luckyPrefs?.newValue) return;
+  const next = { ...DEFAULT_PREFS, ...changes.luckyPrefs.newValue };
+  const wasUnlocked = Boolean(prefs.unlocked);
+  prefs = next;
+  if (Boolean(prefs.unlocked) !== wasUnlocked) {
+    showView(Boolean(prefs.unlocked));
+  } else if (prefs.unlocked) {
+    renderPrefs();
+  }
 });
 
 el.refreshBtn.addEventListener('click', scanTab);

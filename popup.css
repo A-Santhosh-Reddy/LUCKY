@@ -324,7 +324,7 @@ input:focus-visible {
 }
 
 .section {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .card-head {
@@ -431,7 +431,7 @@ input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 10px;
+  padding-top: 7px;
 }
 
 .toggle-row.compact {
@@ -500,25 +500,25 @@ input:focus-visible {
   align-items: center;
   justify-content: space-between;
   flex-wrap: nowrap;
-  gap: 4px;
-  margin-top: 9px;
-  padding-top: 9px;
+  gap: 3px;
+  margin-top: 7px;
+  padding-top: 7px;
   border-top: 1px solid rgba(35, 50, 74, 0.08);
-  font-size: 10.5px;
+  font-size: 10px;
   white-space: nowrap;
   color: var(--ink-secondary);
 }
 
 .shortcut-strip kbd {
   display: inline-block;
-  padding: 1px 4px;
-  margin-right: 2px;
+  padding: 1px 3.5px;
+  margin-right: 1.5px;
   border-radius: 5px;
   background-color: var(--slate-clay);
   border: 1px solid rgba(255, 255, 255, 0.9);
   color: var(--navy);
   font-family: 'Cascadia Mono', 'SF Mono', ui-monospace, monospace;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   box-shadow: 0 1px 2px rgba(35, 50, 74, 0.14);
 }
@@ -546,7 +546,7 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 168px;
+  max-height: 152px;
   overflow-y: auto;
   padding: 4px 6px 12px;
   margin: -4px -6px -8px;
@@ -633,19 +633,19 @@ input:focus-visible {
 .media-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .ctrl-btn {
-  height: 28px;
-  padding: 0 8px;
+  height: 26px;
+  padding: 0 6px;
   border-radius: 9px;
   border: 1.5px solid var(--clay-edge);
   background-color: var(--slate-clay);
   color: var(--navy);
   font-family: 'Cascadia Mono', 'SF Mono', ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   cursor: pointer;
   display: grid;
