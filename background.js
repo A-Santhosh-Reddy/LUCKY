@@ -1,185 +1,115 @@
 'use strict';
 
-const DEFAULT_CONFIG = {
-  unlocked: false,
-  autoWatch2s: true,
+const DEFAULT_PREFS = {
   speed: 1,
-  showHud: true,
-  shields: {
-    focusLock: true,
-    seekUnlock: true,
-    timeWarp: false
-  }
+  rememberVolume: true,
+  volume: 1,
+  muted: false,
+  shortcutsEnabled: true
 };
 
-async function getConfig() {
-  const res = await chrome.storage.local.get(['luckyConfig']);
-  if (res.luckyConfig) {
-    return {
-      ...DEFAULT_CONFIG,
-      ...res.luckyConfig,
-      shields: { ...DEFAULT_CONFIG.shields, ...(res.luckyConfig.shields || {}) }
-    };
+async function getPrefs() {
+  const res = await chrome.storage.local.get(['luckyPrefs']);
+  if (!res.luckyPrefs || typeof res.luckyPrefs !== 'object') {
+    await chrome.storage.local.set({ luckyPrefs: DEFAULT_PREFS });
+    return { ...DEFAULT_PREFS };
   }
-  await chrome.storage.local.set({ luckyConfig: DEFAULT_CONFIG });
-  return DEFAULT_CONFIG;
+  return { ...DEFAULT_PREFS, ...res.luckyPrefs };
 }
 
-chrome.runtime.onInstalled.addListener(async () => {
-  await getConfig();
-  chrome.action.setBadgeBackgroundColor({ color: '#10b981' });
-});
-
-async function ensureInjectedAndSynced(tabId) {
-  const config = await getConfig();
-
-  // Probe MAIN world across all frames
-  let results = [];
-  try {
-    results = await chrome.scripting.executeScript({
-      target: { tabId, allFrames: true },
-      world: 'MAIN',
-      func: () => Boolean(window.__luckyEngineLoaded)
-    });
-  } catch (err) {
-    return { ok: false, error: err?.message || 'Cannot access this page' };
-  }
-
-  const missingFrames = results.filter((r) => !r.result).map((r) => r.frameId);
-  if (missingFrames.length > 0) {
-    try {
-      await chrome.scripting.executeScript({
-        target: { tabId, frameIds: missingFrames },
-        world: 'MAIN',
-        files: ['engine.js']
-      });
-      await chrome.scripting.executeScript({
-        target: { tabId, frameIds: missingFrames },
-        world: 'ISOLATED',
-        files: ['bridge.js']
-      });
-    } catch (_) {
-      // Fallback: inject into allFrames if frameIds failed
-      try {
-        await chrome.scripting.executeScript({
-          target: { tabId, allFrames: true },
-          world: 'MAIN',
-          files: ['engine.js']
-        });
-      } catch (_) {}
-    }
-  }
-
-  // Push latest config directly into all MAIN world frames
+async function ensureInjected(tabId) {
   try {
     await chrome.scripting.executeScript({
       target: { tabId, allFrames: true },
-      world: 'MAIN',
-      args: [config],
-      func: (cfg) => {
-        window.__luckyAPI?.applyConfig?.(cfg);
-      }
+      files: ['content.js']
     });
   } catch (_) {}
-
-  return { ok: true, config };
 }
 
-async function getTabStatus(tabId) {
-  const prep = await ensureInjectedAndSynced(tabId);
-  if (!prep.ok) return prep;
+async function getTabFramesStatus(tabId) {
+  await ensureInjected(tabId);
+  const frames = await chrome.webNavigation?.getAllFrames?.({ tabId }).catch(() => null);
+  const results = [];
 
-  const frames = await chrome.scripting.executeScript({
-    target: { tabId, allFrames: true },
-    world: 'MAIN',
-    func: () => (window.__luckyAPI ? window.__luckyAPI.getStatus() : null)
-  });
-
-  const videos = [];
-  for (const frame of frames) {
-    const info = frame.result;
-    if (!info || !Array.isArray(info.videos)) continue;
-    for (const v of info.videos) {
-      videos.push({
-        ...v,
-        frameId: frame.frameId,
-        frameUrl: info.url,
-        isTop: info.isTop
-      });
+  if (Array.isArray(frames) && frames.length > 0) {
+    for (const f of frames) {
+      try {
+        const res = await chrome.tabs.sendMessage(tabId, { type: 'GET_MEDIA_STATUS' }, { frameId: f.frameId });
+        if (res && Array.isArray(res.media)) {
+          for (const item of res.media) {
+            results.push({ ...item, frameId: f.frameId, frameUrl: res.url || f.url || '', isTop: f.frameId === 0 });
+          }
+        }
+      } catch (_) {}
+    }
+  } else {
+    try {
+      const res = await chrome.tabs.sendMessage(tabId, { type: 'GET_MEDIA_STATUS' }, { frameId: 0 });
+      if (res && Array.isArray(res.media)) {
+        for (const item of res.media) {
+          results.push({ ...item, frameId: 0, frameUrl: res.url || '', isTop: true });
+        }
+      }
+    } catch (err) {
+      return { ok: false, error: 'Cannot access this browser page.' };
     }
   }
 
-  try {
-    chrome.action.setBadgeText({
-      tabId,
-      text: videos.length > 0 ? String(videos.length) : ''
-    });
-  } catch (_) {}
-
-  return { ok: true, config: prep.config, videos };
+  return { ok: true, media: results };
 }
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+async function broadcastToTab(tabId, message) {
+  await ensureInjected(tabId);
+  try {
+    await chrome.tabs.sendMessage(tabId, message);
+  } catch (_) {}
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  getPrefs().catch(() => {});
+});
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   (async () => {
-    try {
-      const tabId = msg.tabId;
-      if (!tabId) {
-        sendResponse({ ok: false, error: 'Missing tabId' });
-        return;
-      }
-
-      if (msg.type === 'GET_TAB_STATUS') {
-        sendResponse(await getTabStatus(tabId));
-        return;
-      }
-
-      if (msg.type === 'SYNC_TAB') {
-        sendResponse(await ensureInjectedAndSynced(tabId));
-        return;
-      }
-
-      if (msg.type === 'RUSH_ALL') {
-        const prep = await ensureInjectedAndSynced(tabId);
-        if (!prep.ok) { sendResponse(prep); return; }
-        const res = await chrome.scripting.executeScript({
-          target: { tabId, allFrames: true },
-          world: 'MAIN',
-          func: () => window.__luckyAPI?.rushAll?.(true)
-        });
-        sendResponse({ ok: true, frames: res });
-        return;
-      }
-
-      if (msg.type === 'RUSH_VIDEO') {
-        const prep = await ensureInjectedAndSynced(tabId);
-        if (!prep.ok) { sendResponse(prep); return; }
-        const res = await chrome.scripting.executeScript({
-          target: { tabId, frameIds: [msg.frameId] },
-          world: 'MAIN',
-          args: [msg.videoIndex],
-          func: (idx) => window.__luckyAPI?.rushIndex?.(idx)
-        });
-        sendResponse({ ok: true, result: res?.[0]?.result });
-        return;
-      }
-
-      if (msg.type === 'SET_SPEED') {
-        const prep = await ensureInjectedAndSynced(tabId);
-        if (!prep.ok) { sendResponse(prep); return; }
-        await chrome.scripting.executeScript({
-          target: { tabId, allFrames: true },
-          world: 'MAIN',
-          args: [msg.speed],
-          func: (spd) => window.__luckyAPI?.setSpeed?.(spd)
-        });
-        sendResponse({ ok: true });
-        return;
-      }
-
-      sendResponse({ ok: false, error: 'Unknown message type' });
-    } catch (err) {
-      sendResponse({ ok: false, error: err?.message || String(err) });
+    if (!msg || !msg.type) {
+      return sendResponse({ ok: false, error: 'Invalid message' });
     }
+
+    if (msg.type === 'GET_TAB_MEDIA') {
+      const tabId = Number(msg.tabId);
+      if (!tabId) return sendResponse({ ok: false, error: 'No active tab' });
+      const data = await getTabFramesStatus(tabId);
+      return sendResponse(data);
+    }
+
+    if (msg.type === 'APPLY_PREFS') {
+      const prefs = await getPrefs();
+      const next = { ...prefs, ...(msg.prefs || {}) };
+      await chrome.storage.local.set({ luckyPrefs: next });
+      if (msg.tabId) {
+        await broadcastToTab(Number(msg.tabId), { type: 'SYNC_PREFS', prefs: next });
+      }
+      return sendResponse({ ok: true, prefs: next });
+    }
+
+    if (msg.type === 'MEDIA_ACTION') {
+      const tabId = Number(msg.tabId);
+      if (!tabId) return sendResponse({ ok: false, error: 'No active tab' });
+      const opts = typeof msg.frameId === 'number' ? { frameId: msg.frameId } : undefined;
+      try {
+        const res = await chrome.tabs.sendMessage(tabId, {
+          type: 'CONTROL_MEDIA',
+          index: msg.index,
+          action: msg.action,
+          value: msg.value
+        }, opts);
+        return sendResponse(res || { ok: true });
+      } catch (_) {
+        return sendResponse({ ok: false, error: 'Media frame unavailable' });
+      }
+    }
+
+    return sendResponse({ ok: false, error: 'Unknown action' });
   })();
 
   return true;

@@ -8,161 +8,109 @@
 </head>
 <body>
   <div class="canvas" id="appCanvas">
-    <section id="lockView" class="view hidden">
-      <div class="lock-mark">
-        <svg class="clover-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <g transform="translate(32,30)">
-            <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(45)" fill="#2db57d"/>
-            <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(135)" fill="#215246"/>
-            <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(225)" fill="#2db57d"/>
-            <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(315)" fill="#215246"/>
-            <path d="M0 2 Q2 13 7 21" stroke="#215246" stroke-width="2.6" stroke-linecap="round"/>
-            <circle cx="0" cy="0" r="3" fill="#f5a638"/>
-          </g>
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark-box">
+          <svg class="brand-clover" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <g transform="translate(32,30)">
+              <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(45)" fill="#2ec27e"/>
+              <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(135)" fill="#23324a"/>
+              <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(225)" fill="#2ec27e"/>
+              <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(315)" fill="#23324a"/>
+              <path d="M0 2 Q2 13 7 21" stroke="#23324a" stroke-width="2.6" stroke-linecap="round"/>
+              <circle cx="0" cy="0" r="3" fill="#fafcff"/>
+            </g>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <span class="brand-name">Lucky</span>
+          <span class="brand-status">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusTag">Scanning page</span>
+          </span>
+        </div>
+      </div>
+      <button id="refreshBtn" class="icon-btn" type="button" title="Rescan frames" aria-label="Rescan frames">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <polyline points="21 3 21 9 15 9"/>
         </svg>
+      </button>
+    </header>
+
+    <div class="card section">
+      <div class="card-head">
+        <span class="card-title">Playback speed</span>
+        <div class="speed-stepper">
+          <button id="speedDownBtn" class="step-btn" type="button" aria-label="Decrease speed">−</button>
+          <span class="speed-badge" id="speedReadout">1×</span>
+          <button id="speedUpBtn" class="step-btn" type="button" aria-label="Increase speed">+</button>
+        </div>
       </div>
+      <div class="speed-grid" id="speedGrid">
+        <button class="speed-pill" type="button" data-speed="0.5">0.5×</button>
+        <button class="speed-pill" type="button" data-speed="0.75">0.75×</button>
+        <button class="speed-pill" type="button" data-speed="1">1×</button>
+        <button class="speed-pill" type="button" data-speed="1.25">1.25×</button>
+        <button class="speed-pill" type="button" data-speed="1.5">1.5×</button>
+        <button class="speed-pill" type="button" data-speed="2">2×</button>
+        <button class="speed-pill" type="button" data-speed="3">3×</button>
+        <button class="speed-pill" type="button" data-speed="4">4×</button>
+      </div>
+    </div>
 
-      <h1 class="lock-title">Lucky</h1>
-      <p class="lock-subtitle">Video playback accelerator</p>
-
-      <form id="unlockForm" class="unlock-form" autocomplete="off">
-        <label class="input-wrap" id="passWrap">
-          <svg class="field-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+    <div class="card section">
+      <div class="volume-row">
+        <button id="muteBtn" class="icon-btn-sm" type="button" title="Toggle mute" aria-label="Toggle mute">
+          <svg id="muteIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
           </svg>
-          <input id="passInput" type="password" placeholder="Passcode" autofocus />
+        </button>
+        <input id="volumeSlider" class="clay-range" type="range" min="0" max="100" step="1" value="100" aria-label="Volume" />
+        <span class="mono-meta" id="volumeReadout">100%</span>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Remember volume &amp; mute</span>
+        <label class="switch">
+          <input type="checkbox" id="rememberVolumeToggle" />
+          <span class="slider"></span>
         </label>
-        <button type="submit" class="btn-primary">Unlock</button>
-        <p id="lockError" class="lock-error" role="alert"></p>
-      </form>
-    </section>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Keyboard shortcuts</span>
+        <label class="switch">
+          <input type="checkbox" id="shortcutsToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="shortcut-strip" aria-label="Shortcut reference">
+        <span><kbd>[</kbd><kbd>]</kbd> Speed</span>
+        <span><kbd>R</kbd> 1×</span>
+        <span><kbd>K</kbd> Play</span>
+        <span><kbd>J</kbd><kbd>L</kbd> ±10s</span>
+        <span><kbd>M</kbd> Mute</span>
+      </div>
+    </div>
 
-    <section id="mainView" class="view hidden">
-      <header class="topbar">
-        <div class="brand-group">
-          <div class="brand-mark-box">
-            <svg class="brand-clover" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <g transform="translate(32,30)">
-                <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(45)" fill="#2db57d"/>
-                <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(135)" fill="#215246"/>
-                <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(225)" fill="#2db57d"/>
-                <path d="M0 0 C-9 -13, -22 -6, -17 0 C-22 6, -9 13, 0 0Z" transform="rotate(315)" fill="#215246"/>
-                <path d="M0 2 Q2 13 7 21" stroke="#215246" stroke-width="2.6" stroke-linecap="round"/>
-                <circle cx="0" cy="0" r="3" fill="#f5a638"/>
-              </g>
-            </svg>
-          </div>
-          <div class="brand-copy">
-            <span class="brand-name">Lucky</span>
-            <span class="brand-status">
-              <span class="status-dot" id="statusDot"></span>
-              <span id="statusTag">Scanning page</span>
-            </span>
-          </div>
-        </div>
-        <button id="lockBtn" class="icon-btn" title="Lock Lucky" aria-label="Lock Lucky">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+    <div class="media-section">
+      <div class="section-head">
+        <span>Detected media</span>
+        <span class="section-meta" id="mediaCount">0 active</span>
+      </div>
+      <div id="mediaList" class="media-list">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
           </svg>
-        </button>
-      </header>
-
-      <div class="card hero-card">
-        <button id="rushAllBtn" class="rush-btn">
-          <span class="rush-icon-box">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="5 4 15 12 5 20 5 4"/>
-              <line x1="19" y1="5" x2="19" y2="19"/>
-            </svg>
-          </span>
-          <span class="rush-text">
-            <strong>Complete in 2s</strong>
-            <small>Step active videos safely to the end</small>
-          </span>
-          <svg class="rush-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 12h14"/>
-            <path d="m12 5 7 7-7 7"/>
-          </svg>
-        </button>
-
-        <div class="auto-row">
-          <div class="auto-copy">
-            <span class="auto-title">Auto-complete on play</span>
-            <span class="auto-sub">Finish videos after 2s of watching</span>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="autoWatchToggle" />
-            <span class="slider"></span>
-          </label>
+          <span>Scanning page and frames</span>
         </div>
       </div>
-
-      <div class="section">
-        <div class="section-head">
-          <span>Playback speed</span>
-          <span class="mono-meta" id="speedReadout">1×</span>
-        </div>
-        <div class="speed-grid" id="speedGrid">
-          <button class="speed-pill" data-speed="1">1×</button>
-          <button class="speed-pill" data-speed="2">2×</button>
-          <button class="speed-pill" data-speed="4">4×</button>
-          <button class="speed-pill" data-speed="8">8×</button>
-          <button class="speed-pill" data-speed="16">16×</button>
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="section-head">
-          <span>Protections</span>
-          <span class="section-meta" id="shieldCount">3 active</span>
-        </div>
-        <div class="shields-grid">
-          <button class="shield-chip" id="shieldFocus" data-key="focusLock">
-            <span class="chip-dot"></span>
-            <span class="chip-label">Keep tab active</span>
-          </button>
-          <button class="shield-chip" id="shieldSeek" data-key="seekUnlock">
-            <span class="chip-dot"></span>
-            <span class="chip-label">Unlock seeking</span>
-          </button>
-          <button class="shield-chip" id="shieldWarp" data-key="timeWarp">
-            <span class="chip-dot"></span>
-            <span class="chip-label">Timer boost</span>
-          </button>
-          <button class="shield-chip" id="shieldHud" data-key="showHud">
-            <span class="chip-dot"></span>
-            <span class="chip-label">Page indicator</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="section radar-section">
-        <div class="section-head">
-          <span>Videos on page</span>
-          <button id="refreshBtn" class="text-action" title="Rescan frames">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-              <polyline points="21 3 21 9 15 9"/>
-            </svg>
-            <span>Rescan</span>
-          </button>
-        </div>
-        <div id="videoList" class="video-list">
-          <div class="empty-radar">
-            <svg class="radar-info-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9"/>
-              <line x1="12" y1="8" x2="12" y2="12"/>
-              <line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-            <span>Scanning page and frames</span>
-          </div>
-        </div>
-      </div>
-    </section>
+    </div>
   </div>
-
   <script src="popup.js"></script>
 </body>
 </html>
